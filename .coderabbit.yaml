@@ -39,7 +39,8 @@ reviews:
         - Fail closed: a start script that cannot do its job stops the container
           with a message that names the setting and its value.
         - Only /config itself changes owner. Never a recursive chown.
-        - Never log the content of a secret. The path of its file may be logged.
+        - Never log a secret, nor a FILE__ value that names no file: it can be
+          the secret. The path of a secret file that exists may be logged.
         - A change in behaviour comes with its case in tests/contract.sh.
     - path: "tests/**"
       instructions: |
