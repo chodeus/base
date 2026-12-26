@@ -1,0 +1,83 @@
+# .coderabbit.yaml: base (the image that other images start from: Alpine, s6-overlay, start scripts)
+language: "en-US"
+reviews:
+  profile: "assertive"
+  request_changes_workflow: false
+  pre_merge_checks:
+    docstrings:
+      mode: "off"
+    title:
+      mode: warning
+      requirements: |-
+        Conventional Commits, `type(scope)?: subject`. The title becomes the
+        squash commit on main. Flag a title whose type understates the diff
+        (a behaviour change labelled chore or ci) or overstates it.
+  auto_review:
+    enabled: true
+    drafts: false
+  path_instructions:
+    - path: "Dockerfile"
+      instructions: |
+        - Every stage starts from ALPINE_IMAGE, which is pinned by digest; flag a
+          floating tag or a literal image name in a FROM.
+        - Packages are not pinned on purpose: each build takes the packages of
+          its day. Do not ask for apk version pins.
+        - A download is checked against its published checksum where one exists.
+        - A build-time check must be able to fail the build: a RUN that checks
+          something starts with `set -e` or chains its steps with `&&`.
+        - No recursive chown or chmod after a COPY. /config stays root-owned in
+          the image: init-setup gives it to PUID:PGID when a container starts.
+        - No HEALTHCHECK, EXPOSE, CMD or WORKDIR: every image built on this one
+          would inherit it.
+        - No secrets in ARG, ENV or LABEL.
+    - path: "root/**"
+      instructions: |
+        Start scripts that s6-overlay runs as root before the app starts. Images
+        built on this one rely on what tests/contract.sh checks: the account
+        `app`, PUID, PGID, UMASK, TZ, FILE__ secrets, device groups and the owner
+        of /config.
+        - Fail closed: a start script that cannot do its job stops the container
+          with a message that names the setting and its value.
+        - Only /config itself changes owner. Never a recursive chown.
+        - Never log the content of a secret. The path of its file may be logged.
+        - A change in behaviour comes with its case in tests/contract.sh.
+    - path: "tests/**"
+      instructions: |
+        - The test starts the built image and reads what a container did: ids,
+          owners, modes, the log. No copy of a script's logic and no stand-in for
+          the image.
+        - No host bind mounts: named volumes and helper containers only, so the
+          same script runs on a laptop and on a runner.
+        - Each case names the exact value it expects. A case that cannot fail is
+          worse than none.
+    - path: ".github/workflows/**"
+      instructions: |
+        - Least-privilege `permissions:` for each job. Checkouts set
+          persist-credentials: false.
+        - Pin third-party actions by commit SHA, not a mutable tag.
+        - Never interpolate untrusted input (PR title, branch name) into a `run:`
+          block: pass it through `env:`.
+        - Enumerate allowed states positively (== 'success' || == 'skipped'),
+          never by negation.
+        - Pass a called workflow only the secrets it declares, by name; never
+          `secrets: inherit`.
+    - path: "**"
+      instructions: |-
+        Applies to every file:
+        - Comments are navigational or instructional only and capped at 1-2 lines:
+          the gotcha a block guards, or where to look. No history, no restating
+          the code, no section banners. Never ask for a comment to be added.
+        - A comment, log message or README line that disagrees with what the code
+          does is a correctness finding: report it and say which side is wrong.
+        - Do not flag stylistic preferences that are consistent across the file.
+          Report correctness, security and the classes named above.
+
+  tools:
+    shellcheck:
+      enabled: true
+    hadolint:
+      enabled: true
+    actionlint:
+      enabled: true
+    gitleaks:
+      enabled: true

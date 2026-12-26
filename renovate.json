@@ -1,0 +1,17 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>chodeus/chodeus-ops"],
+  "customDatasources": {
+    "unrar": {
+      "defaultRegistryUrlTemplate": "https://www.rarlab.com/rar_add.htm",
+      "format": "html"
+    }
+  },
+  "packageRules": [
+    {
+      "description": "unrar has no release feed. Its versions are the source archives that the download page links to.",
+      "matchDatasources": ["custom.unrar"],
+      "extractVersion": "unrarsrc-(?<version>\\d+\\.\\d+\\.\\d+)\\.tar\\.gz$"
+    }
+  ]
+}
