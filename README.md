@@ -8,7 +8,7 @@ The base image that my other container images start from: Alpine, s6-overlay and
 
 | Tag | What it is |
 | --- | --- |
-| `latest` | The newest build of the `main` branch, which the tag `main` names too. It is built again at every merge, and when a daily check finds an update for one of its system packages. |
+| `latest` | The newest build of the `main` branch that passed its checks; the tag `main` names it too. Each merge to `main` starts a new build, and so does a daily check that finds an update for one of its system packages. |
 | `sha-<short commit id>` | The newest build of that commit. |
 
 There are no releases. An image built on this one pins `latest` by digest:
@@ -49,4 +49,4 @@ exec s6-setuidgid app /app/myapp
 
 ## Tests
 
-`tests/contract.sh <image>` starts a built image and checks what an image built on this one relies on. The build workflow runs it on both platforms, on an image that it builds for the check. The image that it pushes is built after that, from the same commit, and scanned.
+`tests/contract.sh <image>` starts a built image and checks what an image built on this one relies on. The build workflow runs it on both platforms, on an image that it builds for the check. It then builds and scans the image for each platform. The image that it pushes is built after the scans, from the same commit; it takes the scanned layers from the build cache when the cache still holds them.
