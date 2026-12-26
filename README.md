@@ -1,3 +1,52 @@
 # base
 
 The base image that my other container images start from: Alpine, s6-overlay and the start scripts that they share.
+
+## Tags
+
+`ghcr.io/chodeus/base`, for `linux/amd64` and `linux/arm64`.
+
+| Tag | What it is |
+| --- | --- |
+| `main` | The newest build. It is built again at every merge, and when a daily check finds an update for one of its system packages. |
+| `sha-<short commit id>` | The newest build of that commit. |
+
+There is no `latest` tag and there are no releases. An image built on this one pins `main` by digest:
+
+```dockerfile
+FROM ghcr.io/chodeus/base:main@sha256:<digest>
+```
+
+## What an image built on it gets
+
+- **s6-overlay** as the entrypoint (`/init`). A start script that fails stops the container.
+- **The account `app`** (id 1000, home `/config`). At each start it takes the ids in `PUID` and `PGID` and joins the groups of the devices in `/dev/dri` and `/dev/dvb`. `/config` itself is given to those ids; the files in it are left as they are.
+- **Settings:** `PUID` (default `1000`), `PGID` (`1000`), `UMASK` (`002`) and `TZ` (`Etc/UTC`). A `PUID`, `PGID` or `UMASK` that is not valid stops the start with a message that names it.
+- **Secrets from files:** `FILE__NAME=/path/to/file` gives the services `NAME`, with the contents of that file as its value. A file that is missing or empty stops the start.
+- **Folders:** `/app` for the application and `/config` (a volume) for its data. `XDG_CONFIG_HOME`, `XDG_CACHE_HOME` and `XDG_DATA_HOME` point into `/config`.
+- **Tools:** `bash`, `coreutils`, `curl`, `findutils`, `grep`, `jq`, `p7zip`, `python3`, `sed`, `shadow`, `tzdata`, `unrar`, `unzip`, `wget` and the CA certificates.
+- **Log lines** for start scripts: `log_inf`, `log_wrn` and `log_err`, from `/etc/s6-overlay/scripts/bash-functions`.
+
+## A service on this base
+
+[`tests/app`](tests/app) is a complete example. A service named `service-myapp` is four files:
+
+| File under `/etc/s6-overlay/` | Contents |
+| --- | --- |
+| `s6-rc.d/service-myapp/type` | `longrun` |
+| `s6-rc.d/service-myapp/dependencies.d/init-setup` | empty: the service starts after the account is set up |
+| `s6-rc.d/service-myapp/run` | the script below |
+| `user-bundles.d/user/contents.d/service-myapp` | empty: the service starts with the container |
+
+```bash
+#!/command/with-contenv bash
+source /etc/s6-overlay/scripts/bash-functions
+
+umask "${UMASK}"
+log_inf "My app starts."
+exec s6-setuidgid app /app/myapp
+```
+
+## Tests
+
+`tests/contract.sh <image>` starts a built image and checks what is listed above. The build workflow runs it on both platforms, on an image that it builds for the check. The image that it pushes is built after that, from the same commit, and scanned.

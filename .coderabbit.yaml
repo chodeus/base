@@ -42,6 +42,10 @@ reviews:
         - Never log a secret, nor a FILE__ value that names no file: it can be
           the secret. The path of a secret file that exists may be logged.
         - A change in behaviour comes with its case in tests/contract.sh.
+        - PUID, PGID, UMASK and TZ are settings, not secrets: a log line may
+          show them.
+        - Report a bad value only when it is a mistake that a user would really
+          make in a container's settings.
     - path: "tests/**"
       instructions: |
         - The test starts the built image and reads what a container did: ids,
