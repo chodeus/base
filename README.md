@@ -8,7 +8,7 @@ The base image that my other container images start from: Alpine, s6-overlay and
 
 | Tag | What it is |
 | --- | --- |
-| `latest` | The newest build of the `main` branch that passed its checks; the tag `main` names it too. Each merge to `main` starts a new build, and so does a daily check that finds an update for one of its system packages. |
+| `latest` | The newest build of the `main` branch that passed its checks; the tag `main` names it too. Each merge to `main` starts a run of the build workflow, and so does a daily check that finds an update for one of its system packages. A run that passes publishes its image. |
 | `sha-<short commit id>` | The newest build of that commit. |
 
 There are no releases. An image built on this one pins `latest` by digest:
