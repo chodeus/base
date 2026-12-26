@@ -1,4 +1,7 @@
-name: "Docker Build"
+name: "Docker Build & Publish"
+
+# A run lints, checks the contract on a build of its own, then builds and scans the image. A run on main, which image-refresh.yml
+# also starts when the packages of `:latest` are behind, pushes it as `:latest` and `:main` unless main has moved on. No releases.
 
 on:
   push:
@@ -49,3 +52,39 @@ jobs:
         run: docker build --build-arg "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)" --tag base:contract .
       - name: Check the contract
         run: tests/contract.sh base:contract
+
+  stamp:
+    permissions: {}
+    runs-on: ubuntu-latest
+    outputs:
+      date: ${{ steps.now.outputs.date }}
+    steps:
+      - id: now
+        run: echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: [lint, contract, stamp]
+    # The union of what docker-build's jobs declare: the checkout, the GHCR push and the scan's SARIF upload.
+    permissions:
+      contents: read
+      packages: write
+      security-events: write
+    uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@2e095d77a48d6b9dba0e4c546cd9d208b0e09308 # main
+    with:
+      push: ${{ github.ref == 'refs/heads/main' }}
+      # A new date for each run builds the package layer again. The scan and the push get the same date, so the push can reuse the scanned layers.
+      build_args: |
+        BUILD_DATE=${{ needs.stamp.outputs.date }}
+
+  notify-failure:
+    needs: build
+    permissions: {}
+    if: failure() && github.ref == 'refs/heads/main'
+    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@2e095d77a48d6b9dba0e4c546cd9d208b0e09308 # main
+    with:
+      event_type: build
+      status: failure
+      title: "❌ Docker build failed: ${{ github.ref_name }}"
+      commit_sha: ${{ github.sha }}
+    secrets:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
