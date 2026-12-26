@@ -35,7 +35,7 @@ FROM ghcr.io/chodeus/base:main@sha256:<digest>
 | --- | --- |
 | `s6-rc.d/service-myapp/type` | `longrun` |
 | `s6-rc.d/service-myapp/dependencies.d/init-setup` | empty: the service starts after the account is set up |
-| `s6-rc.d/service-myapp/run` | the script below |
+| `s6-rc.d/service-myapp/run` | the script below, executable |
 | `user-bundles.d/user/contents.d/service-myapp` | empty: the service starts with the container |
 
 ```bash
@@ -49,4 +49,4 @@ exec s6-setuidgid app /app/myapp
 
 ## Tests
 
-`tests/contract.sh <image>` starts a built image and checks what is listed above. The build workflow runs it on both platforms, on an image that it builds for the check. The image that it pushes is built after that, from the same commit, and scanned.
+`tests/contract.sh <image>` starts a built image and checks what an image built on this one relies on. The build workflow runs it on both platforms, on an image that it builds for the check. The image that it pushes is built after that, from the same commit, and scanned.
