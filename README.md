@@ -8,13 +8,13 @@ The base image that my other container images start from: Alpine, s6-overlay and
 
 | Tag | What it is |
 | --- | --- |
-| `main` | The newest build. It is built again at every merge, and when a daily check finds an update for one of its system packages. |
+| `latest` | The newest build of the `main` branch, which the tag `main` names too. It is built again at every merge, and when a daily check finds an update for one of its system packages. |
 | `sha-<short commit id>` | The newest build of that commit. |
 
-There is no `latest` tag and there are no releases. An image built on this one pins `main` by digest:
+There are no releases. An image built on this one pins `latest` by digest:
 
 ```dockerfile
-FROM ghcr.io/chodeus/base:main@sha256:<digest>
+FROM ghcr.io/chodeus/base:latest@sha256:<digest>
 ```
 
 ## What an image built on it gets

@@ -1,7 +1,7 @@
 name: "Docker Build & Publish"
 
-# A run lints, checks the contract on a build of its own, then builds and scans the image. A run on main, which
-# image-refresh.yml also starts when the packages of `:main` are behind, pushes that image as `:main`. No `latest`, no releases.
+# A run lints, checks the contract on a build of its own, then builds and scans the image. A run on main, which image-refresh.yml
+# also starts when the packages of `:latest` are behind, pushes it as `:latest` and `:main` unless main has moved on. No releases.
 
 on:
   push:
@@ -69,11 +69,9 @@ jobs:
       contents: read
       packages: write
       security-events: write
-    uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@2c357d38693d9d640573e42f7768d209c2d55399 # main
+    uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@2e095d77a48d6b9dba0e4c546cd9d208b0e09308 # main
     with:
       push: ${{ github.ref == 'refs/heads/main' }}
-      # No `latest`: an image built on this one pins `main` by digest.
-      latest: 'false'
       # A new date for each run builds the package layer again. The scan and the push get the same date, so the push can reuse the scanned layers.
       build_args: |
         BUILD_DATE=${{ needs.stamp.outputs.date }}
@@ -82,7 +80,7 @@ jobs:
     needs: build
     permissions: {}
     if: failure() && github.ref == 'refs/heads/main'
-    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@2c357d38693d9d640573e42f7768d209c2d55399 # main
+    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@2e095d77a48d6b9dba0e4c546cd9d208b0e09308 # main
     with:
       event_type: build
       status: failure
