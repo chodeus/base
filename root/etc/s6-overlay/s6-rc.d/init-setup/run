@@ -1,0 +1,76 @@
+#!/command/with-contenv bash
+# shellcheck shell=bash
+
+# shellcheck source=root/etc/s6-overlay/scripts/bash-functions
+source /etc/s6-overlay/scripts/bash-functions
+
+set -euo pipefail
+
+account="app"
+
+# 4294967294 is the largest id: a larger number wraps around, and can then read as 0.
+for name in PUID PGID; do
+    if [[ ! "${!name:-}" =~ ^[0-9]{1,10}$ ]] || ((10#${!name} > 4294967294)); then
+        log_err "${name} must be a number from 0 to 4294967294, not [${!name:-}]."
+        exit 1
+    fi
+done
+user_id="$((10#${PUID}))"
+group_id="$((10#${PGID}))"
+
+if ! umask "${UMASK:-}" 2> /dev/null; then
+    log_err "UMASK must be a mode that umask accepts, not [${UMASK:-}]."
+    exit 1
+fi
+
+# IMAGE_STATS is base64 of a JSON object that an app image's build sets: image, revision, version.
+image_fact() { base64 -d <<< "${IMAGE_STATS:-}" 2> /dev/null | jq -r --arg key "$1" '.[$key] // empty' 2> /dev/null; }
+
+cat << EOF
+
+----------------------------------------------------------------------
+Image:    $(image_fact image)
+Revision: $(image_fact revision)
+Version:  $(image_fact version)
+OS:       $(uname -srm)
+----------------------------------------------------------------------
+ENVIRONMENT BASE
+----------------------------------------------------------------------
+PUID=${PUID}
+PGID=${PGID}
+UMASK=${UMASK}
+TZ=${TZ:-}
+----------------------------------------------------------------------
+
+EOF
+
+# Not usermod -u: it also gives the files in the account's home to the new id.
+sed -i -E "s/^(${account}:[^:]*:)[0-9]+:/\1${user_id}:/" /etc/passwd
+groupmod -o -g "${group_id}" "${account}"
+log_inf "The account ${account} has the ids $(getent passwd "${account}" | cut -d: -f3,4)."
+
+# The group of a GPU or tuner node differs from host to host, so the account joins the group the node has.
+join_group_of() {
+    local node="$1" gid group
+    gid="$(stat -c '%g' "${node}")"
+    group="$(getent group "${gid}" || true)"
+    group="${group%%:*}"
+    if [[ -z "${group}" ]]; then
+        group="device${gid}"
+        groupadd -g "${gid}" "${group}"
+    fi
+    usermod -a -G "${group}" "${account}"
+    log_inf "The account ${account} is in the group ${gid} of the device [${node}]."
+}
+
+for folder in /dev/dri /dev/dvb; do
+    [[ -d "${folder}" ]] || continue
+    while IFS= read -r -d '' node; do
+        join_group_of "${node}"
+    done < <(find "${folder}" -type c -print0)
+done
+
+if [[ "$(stat -c '%u:%g' "${CONFIG_DIR}")" != "${user_id}:${group_id}" ]]; then
+    log_inf "Giving [${CONFIG_DIR}] to ${user_id}:${group_id}."
+    chown "${user_id}:${group_id}" "${CONFIG_DIR}"
+fi

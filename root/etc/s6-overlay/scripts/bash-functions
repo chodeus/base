@@ -1,0 +1,7 @@
+# shellcheck shell=bash
+# Sourced by the start scripts of this image and of the images built on it.
+
+log_line() { printf '[%(%Y-%m-%d %H:%M:%S)T] [%s] %s\n' -1 "$1" "${*:2}"; }
+log_inf() { log_line INF "$@"; }
+log_wrn() { log_line WRN "$@"; }
+log_err() { log_line ERR "$@" >&2; }
