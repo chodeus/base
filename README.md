@@ -22,6 +22,7 @@ FROM ghcr.io/chodeus/base:latest@sha256:<digest>
 - **s6-overlay** as the entrypoint (`/init`). A start script that fails stops the container.
 - **The account `app`** (id 1000, home `/config`). At each start it takes the ids in `PUID` and `PGID` and joins the groups of the devices in `/dev/dri` and `/dev/dvb`. `/config` itself is given to those ids; the files in it are left as they are.
 - **Settings:** `PUID` (default `1000`), `PGID` (`1000`), `UMASK` (`002`) and `TZ` (`Etc/UTC`). A `PUID`, `PGID` or `UMASK` that is not valid stops the start with a message that names it.
+- **No VPN:** the image has none. `VPN_ENABLED=true` stops the start with a message, because the app would run with no tunnel.
 - **Secrets from files:** `FILE__NAME=/path/to/file` gives the services `NAME`. Its value is the contents of that file without the newlines at its end. A file that is missing, empty or only newlines stops the start.
 - **Folders:** `/app` for the application and `/config` (a volume) for its data. `XDG_CONFIG_HOME`, `XDG_CACHE_HOME` and `XDG_DATA_HOME` point into `/config`.
 - **Tools:** `bash`, `coreutils`, `curl`, `findutils`, `grep`, `jq`, `p7zip`, `python3`, `sed`, `shadow`, `tzdata`, `unrar`, `unzip`, `wget` and the CA certificates.

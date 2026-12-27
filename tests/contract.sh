@@ -128,6 +128,8 @@ refuses "a PUID so large that it wraps around to 0" "PUID must be a number" -e P
 refuses "a UMASK that is not set" "UMASK must be a mode" -e UMASK
 refuses "a PGID that is not a number" "PGID must be a number" -e PGID=-1
 refuses "a UMASK that is not a mode" "UMASK must be a mode" -e UMASK=9z
+refuses "VPN_ENABLED=true: there is no VPN to start" "VPN_ENABLED is [true], but this image has no VPN" -e VPN_ENABLED=true
+check "VPN_ENABLED=false: the start goes on" "started" "$(probe -e VPN_ENABLED=false 'echo "=> started"')"
 
 docker build -q -t "${tag}" --build-arg "BASE=${image}" --build-arg "ACCOUNT=${account}" "${here}/app" > /dev/null
 docker run -d --name "${tag}" -e PUID=99 -e PGID=100 -e UMASK=027 -e TZ=Australia/Perth \
