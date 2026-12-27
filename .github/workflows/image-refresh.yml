@@ -1,5 +1,5 @@
-# Daily: when the packages of `:latest` fall behind, dispatch docker-publish.yml, which checks the contract,
-# then builds, scans and pushes a new image.
+# Daily: when the packages of `:latest` fall behind, dispatch docker-publish.yml, which builds and scans
+# a new image, checks the contract on it and pushes when every step passed.
 
 name: Image refresh
 
@@ -17,7 +17,7 @@ jobs:
     permissions:
       packages: read
       actions: write
-    uses: chodeus/chodeus-ops/.github/workflows/image-refresh.yml@2e095d77a48d6b9dba0e4c546cd9d208b0e09308 # main
+    uses: chodeus/chodeus-ops/.github/workflows/image-refresh.yml@9c57aa80a13e0b7aeb0ba159b4f5f98d8afa52c4 # main
     with:
       image: ghcr.io/chodeus/base:latest
       # docker-publish.yml gives each run a new BUILD_DATE, so its build installs the packages again.
