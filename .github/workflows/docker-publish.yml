@@ -1,6 +1,6 @@
 name: "Docker Build & Publish"
 
-# A run lints, checks the contract on a build of its own, then builds and scans the image. A run on main, which image-refresh.yml
+# A run lints, then builds the image for each platform, scans it, then checks the contract on that build. A run on main, which image-refresh.yml
 # also starts when the packages of `:latest` are behind, pushes it as `:latest` and `:main` unless main has moved on. No releases.
 
 on:
@@ -30,29 +30,6 @@ jobs:
       - name: shellcheck
         run: grep -rl -E '^(#!.*bash|# shellcheck shell=bash)' root tests | xargs shellcheck -x --severity=warning
 
-  contract:
-    name: contract (${{ matrix.platform }})
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: linux/amd64
-            runner: ubuntu-latest
-          - platform: linux/arm64
-            runner: ubuntu-24.04-arm
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Build the image
-        run: docker build --build-arg "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)" --tag base:contract .
-      - name: Check the contract
-        run: tests/contract.sh base:contract
-
   stamp:
     permissions: {}
     runs-on: ubuntu-latest
@@ -63,15 +40,17 @@ jobs:
         run: echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
 
   build:
-    needs: [lint, contract, stamp]
+    needs: [lint, stamp]
     # The union of what docker-build's jobs declare: the checkout, the GHCR push and the scan's SARIF upload.
     permissions:
       contents: read
       packages: write
       security-events: write
-    uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@2e095d77a48d6b9dba0e4c546cd9d208b0e09308 # main
+    uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@9c57aa80a13e0b7aeb0ba159b4f5f98d8afa52c4 # main
     with:
       push: ${{ github.ref == 'refs/heads/main' }}
+      # Each platform's scan job runs it on the image it scanned; a failed check stops that job, so nothing is pushed.
+      test_script: tests/contract.sh
       # A new date for each run builds the package layer again. The scan and the push get the same date, so the push can reuse the scanned layers.
       build_args: |
         BUILD_DATE=${{ needs.stamp.outputs.date }}
@@ -80,7 +59,7 @@ jobs:
     needs: build
     permissions: {}
     if: failure() && github.ref == 'refs/heads/main'
-    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@2e095d77a48d6b9dba0e4c546cd9d208b0e09308 # main
+    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@9c57aa80a13e0b7aeb0ba159b4f5f98d8afa52c4 # main
     with:
       event_type: build
       status: failure
