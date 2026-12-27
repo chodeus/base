@@ -49,4 +49,4 @@ exec s6-setuidgid app /app/myapp
 
 ## Tests
 
-`tests/contract.sh <image>` starts a built image and checks what an image built on this one relies on. The build workflow builds the image for each platform, scans it, then runs the check on that same build. The image that it pushes is built after that, from the same commit; it takes the scanned layers from the build cache when the cache still holds them.
+`tests/contract.sh <image>` starts a built image and checks what an image built on this one relies on. The build workflow builds the image for each platform, scans it, then runs the check on that same build. The image that it pushes is that build: nothing is built a second time.

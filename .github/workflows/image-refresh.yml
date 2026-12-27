@@ -17,7 +17,7 @@ jobs:
     permissions:
       packages: read
       actions: write
-    uses: chodeus/chodeus-ops/.github/workflows/image-refresh.yml@6eec16813f2c1ec1617d76e0b05c04d889b7ecff # main
+    uses: chodeus/chodeus-ops/.github/workflows/image-refresh.yml@05cc4752d8fa6e3dd74da5ba5e7e267e323b60be # main
     with:
       image: ghcr.io/chodeus/base:latest
       # docker-publish.yml gives each run a new BUILD_DATE, so its build installs the packages again.

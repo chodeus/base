@@ -46,12 +46,12 @@ jobs:
       contents: read
       packages: write
       security-events: write
-    uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@6eec16813f2c1ec1617d76e0b05c04d889b7ecff # main
+    uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@05cc4752d8fa6e3dd74da5ba5e7e267e323b60be # main
     with:
       push: ${{ github.ref == 'refs/heads/main' }}
       # Each platform's scan job runs it on the image it scanned; a failed check stops that job, so nothing is pushed.
       test_script: tests/contract.sh
-      # A new date for each run builds the package layer again. The scan and the push get the same date, so the push can reuse the scanned layers.
+      # A new date for each run builds the package layer again. Each platform's build gets the same date.
       build_args: |
         BUILD_DATE=${{ needs.stamp.outputs.date }}
 
@@ -59,7 +59,7 @@ jobs:
     needs: build
     permissions: {}
     if: failure() && github.ref == 'refs/heads/main'
-    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@6eec16813f2c1ec1617d76e0b05c04d889b7ecff # main
+    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@05cc4752d8fa6e3dd74da5ba5e7e267e323b60be # main
     with:
       event_type: build
       status: failure
